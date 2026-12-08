@@ -1,8 +1,12 @@
 # Simulating Infectious Disease: Agent-Based SI Model
 
-An agent-based simulation of an **SI (Susceptible → Infectious)** epidemic model on a 2D grid, built in Python with an automated data pipeline that runs tens of thousands of simulations and exports the results for analysis.
+An agent-based simulation of an **SI (Susceptible → Infectious)** epidemic model on a 2D grid, built in Python with an automated data pipeline that ran over 100,000 simulations and exported the results for analysis.
 
 The goal was to answer: **which real-world epidemic curve does a simple SI model most closely resemble** (point source, continuous, propagated, or intermittent), and how do the results compare against real CDC outbreak data?
+
+**[View the full presentation slides (PDF)](docs/Simulating_%20Infectious%20Disease.pdf)**
+
+![60% vs 35% density heat grids](screenshots/density_heatgrid.png)
 
 ---
 
@@ -21,10 +25,10 @@ The goal was to answer: **which real-world epidemic curve does a simple SI model
 | Layer | Technology |
 |---|---|
 | Language | Python 3.13.1 |
-| Simulation & data | NumPy (2D grid, vectorized lookups) |
+| Simulation & data | Python + NumPy (`np.nan` marks empty grid cells) |
 | Visualization | Matplotlib (heat grid of the spreading outbreak) |
 | Data output | CSV (one row per simulation run) |
-| Analysis | Google Sheets API (aggregated epi-curves with standard deviation) |
+| Analysis | Google Sheets (averaged epi-curves with standard deviation) |
 
 ---
 
@@ -59,26 +63,32 @@ The grid uses `np.nan` for empty cells, so checking whether a cell is occupied i
 
 ### The Automation Pipeline
 
-An automation script runs all four simulations in batches of 100. Each run appends one row to its CSV file (one value per timestep). Once a batch finishes, the data is pushed to Google Sheets through its API, which generates averaged epi-curve charts with standard deviation for each configuration.
+`loopProj.py` runs a chosen simulation many times in a row. Each run appends one row to that simulation's CSV files (one value per timestep for newly infected and total infected). The collected data was then loaded into Google Sheets to build averaged epi-curve charts with standard deviation for each configuration.
+
+![Automation pipeline](screenshots/pipeline.png)
 
 ---
 
 ## Simulation Configurations
 
-| Simulation | Script | Grid | Population | Density | Initial Sources |
-|---|---|---|---|---|---|
-| 1 | `projTestTESTING.py` | 100×100 | 6,000 | 60% | 1 |
-| 2 | `projTestDOUBLESTART.py` | 100×100 | 6,000 | 60% | 2 |
-| 3 | `projTestTripleSTART.py` | 100×100 | 6,000 | 60% | 3 |
-| 4 | `projTestMORESPACE.py` | 100×100 | 3,500 | 35% | 1 |
+| Simulation | Script | Grid | Population | Density | Initial Sources | Total Runs |
+|---|---|---|---|---|---|---|
+| 1 | `projTestTESTING.py` | 100×100 | 6,000 | 60% | 1 | 34,999 |
+| 2 | `projTestDOUBLESTART.py` | 100×100 | 6,000 | 60% | 2 | 23,823 |
+| 3 | `projTestTripleSTART.py` | 100×100 | 6,000 | 60% | 3 | 20,426 |
+| 4 | `projTestMORESPACE.py` | 100×100 | 3,500 | 35% | 1 | 23,691 |
 
 **Total runs across all simulations: 102,939**
+
+![Average newly infected per timestep for all four simulations](screenshots/epi_curves.png)
 
 ---
 
 ## Findings
 
 The averaged epi-curves produced a sharp rise and fall that most closely matched a **point-source outbreak**, rather than the propagated curve expected from person-to-person spread. The results were compared against real CDC data from the 2009–2010 Salmonellosis outbreak and the 1970–1971 Aberdeen, South Dakota measles outbreak.
+
+![Model results compared to CDC outbreak data](screenshots/findings_vs_cdc.png)
 
 Key factors:
 - **Walls matter.** The enclosed grid isolates the population, which keeps the outbreak from spreading the way a propagated outbreak would.
@@ -92,10 +102,14 @@ Key factors:
 ```
 simulatingInfectiousDisease/
   myProject/
+    loopProj.py              ← Runs a simulation repeatedly to collect data
     projTestTESTING.py       ← Sim 1: 60% density, 1 source
     projTestDOUBLESTART.py   ← Sim 2: 60% density, 2 sources
     projTestTripleSTART.py   ← Sim 3: 60% density, 3 sources
     projTestMORESPACE.py     ← Sim 4: 35% density, 1 source
+  docs/
+    Simulating_ Infectious Disease.pdf   ← Presentation slides
+  screenshots/               ← Images used in this README
   LICENSE.txt
   README.md
 ```
@@ -122,7 +136,16 @@ cd myProject
 python projTestTESTING.py
 ```
 
-A working run displays a heat grid of the infection growing from a single source. Results are saved to a `.csv` file named after the script. If the file already exists, new runs are appended to it.
+A working run displays a heat grid of the infection growing from its source. Results are saved to two CSV files named after the script (for example, `newlyInfTESTING.csv` and `totInfTESTING.csv`). If the files already exist, new runs are appended to them.
+
+### Run many simulations in a row
+
+Open `loopProj.py`, set `SIMULATION` and `RUNS`, then:
+
+```bash
+cd myProject
+python loopProj.py
+```
 
 ---
 
@@ -130,4 +153,6 @@ A working run displays a heat grid of the infection growing from a single source
 
 Nestor Garcia-Lujano — [GitHub](https://github.com/nestorisok) | [LinkedIn](https://www.linkedin.com/in/nestor-g-976032160/)
 
-Built at California State University, Fresno for Computer Science Simulation course CSCI154
+Built for the Computer Science Simulation course (CSCI 154) at California State University, Fresno
+
+*CDC outbreak charts are from the [CDC Epidemiology QuickLearn](https://www.cdc.gov/training/quicklearns/epimode/) and are used for comparison.*
